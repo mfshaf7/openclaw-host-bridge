@@ -46,6 +46,7 @@ These committed files make up the supported host deployment bundle:
 - `scripts/run-openclaw-host-bridge-supervisor.sh`
 - `scripts/run-openclaw-host-recovery-supervisor.sh`
 - `scripts/status-openclaw-host-stack.sh`
+- `scripts/platform-core-windows-health.ps1` and its existing CMD launcher
 
 Windows task registration for the supported production path is no longer owned
 by this repository. Use the rendered bootstrap artifact from
@@ -195,3 +196,47 @@ In a multi-repo workspace:
   documents the current platform-side OpenClaw architecture and owner model
 - `security-architecture/docs/architecture/domains/host-control.md`
   documents the security posture for host-control
+
+## Windows health monitor
+
+Use this loop only on the authorized Windows installation with Platform-Core,
+the existing PlatformCoreHostStack task and the local Ollama port forward.
+The monitor may repair these routes. Review the [scope](security-model.md#windows-monitor-authority)
+first. A one-shot snapshot omits the watchdog.
+
+1. Run `python3 -I -B test/test_windows_route.py` on Linux and
+   `powershell.exe -NoProfile -File test\windows-health.test.ps1` on Windows.
+   Both use isolated results. To check the real route without invoking repair,
+   dot-source the committed script in Windows PowerShell and run
+   `Invoke-RouteCheck` with no arguments. Expect `healthy` when the local API,
+   WSL and active gateway are ready.
+2. Check the installed script hash, launcher, directory permissions and running
+   process. Save the prior script and status privately. Follow the
+   [installation precautions](install.md#5-install-the-persistent-startup-path).
+   Replace only the matching script from the reviewed commit. Keep the existing
+   CMD, logon entry and platform task. Between snapshots with no recovery in
+   progress, restart only the exact monitor through its installed launcher.
+   Check for a single instance. Stop if endpoint protection intervenes.
+3. Inspect `runtime/windows-health.json`, `runtime/ollama-recovery-state.json`
+   and `runtime/windows-health.log` under the installed directory. Expect the
+   Windows snapshot and `lastObservedUtc` to advance every 30 seconds plus
+   collection time. `lastCheckedUtc` dates the last route attempt. Verify that
+   two ordinary Windows updates leave it unchanged. The local API's `ok` flag
+   only describes the Windows endpoint.
+4. The loop checks on first availability, API return, a binary change and
+   every ten healthy minutes to catch silent drift. An inactive distribution
+   waits for the next interval. An offline local API skips WSL. A failed check
+   retries after 90 seconds. `unknown` means the check was inconclusive.
+   Repeated `wsl-down` or `gateway-down` means the respective path failed.
+   `lastAttemptUtc` marks an attempted recovery. `lastRepairUtc` requires a
+   later healthy probe after a requested change during this monitor run.
+5. If a route stays down, inspect the task, WSL host aliases, port 11434
+   forwarding, gateway readiness and CoreDNS NodeHosts. Each path has one
+   automatic attempt per continuous outage in the running monitor. A failed
+   or ambiguous repair needs investigation. Check the actual route before
+   retrying. No rollout or repeated bootstrap loop is scheduled.
+
+For rollback, verify the saved hash, restore the exact prior script between
+checks and restart the same monitor once. Confirm fresh Windows readings.
+Script rollback leaves network state unchanged. If a repair was attempted,
+inspect the live mappings and platform task separately before changing them.

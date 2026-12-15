@@ -125,8 +125,11 @@ installation. Windows Terminal can still be opened directly for interactive
 work. The withdrawn JScript/windowless shortcut from PR18 must not be installed.
 If endpoint protection flags a monitor or Startup entry, leave that entry paused
 pending verification; changing console hosts is not antivirus approval. Do not
-add exclusions or restore quarantined objects as part of this procedure. Preserve
-an existing installation's extended health script instead of overwriting it.
+add exclusions or restore quarantined objects as part of this procedure. Compare the installed script against the intended revision and save any
+local extensions privately before replacing it. The loop includes automatic
+Ollama route repair for the qualified Platform-Core setup. Review the
+[monitor procedure](host-deployment.md#windows-health-monitor) before enabling
+it. For a snapshot without recovery, run the script once without `-Loop`.
 
 - copy `scripts/platform-core-windows-health.ps1` to `C:\ProgramData\OpenClaw\Platform-Core\platform-core-windows-health.ps1`
 - copy `scripts/launch-platform-core-windows-health.cmd` to `C:\ProgramData\OpenClaw\Platform-Core\launch-platform-core-windows-health.cmd`
