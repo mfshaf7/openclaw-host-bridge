@@ -94,3 +94,30 @@ That health surface must still provide runtime attestation. `/healthz` should
 identify the live root path, config path, expected environment file, package
 version, PID, and Git commit when available so operators can prove which bridge
 revision is enforcing host policy.
+
+## Windows monitor authority
+
+The Windows monitor is an operator-installed local process. Its loop retains
+the Platform-Core installation's authority to repair Ollama connectivity.
+The normal probe uses the distribution's non-root user, an isolated Python
+interpreter, fixed command paths, and the existing k3s configuration. The
+account can run a fixed read check in the active gateway container in
+`openclaw-stage` and `openclaw`. The status JSON is output only. The bridge
+exposes no API for choosing commands, hosts, namespaces or task names.
+
+A repair needs matching route failures, an available Windows API, an idle
+task and a fresh in-helper check. Missing tools, bad responses, unknown
+process exits and timeouts cannot establish a route failure. The WSL repair
+uses root to reconcile only the two Docker host aliases in a trusted hosts
+file. The private default gateway must match the Windows WSL adapter. If
+the forward still fails the monitor may request the existing platform task,
+which also checks services, Vault and other forwards. Platform owns that
+task and its permissions. The gateway path can update only NodeHosts on the
+existing CoreDNS ConfigMap with a resource version check. The qualified
+installation reloads it automatically. No deployment restart, task creation,
+launcher change or endpoint protection exception is part of this repair.
+
+Keep write access to the program restricted to the operator, Administrators
+and SYSTEM. Retain status and transition logs locally. See the
+[deployment procedure](host-deployment.md#windows-health-monitor) for verification
+and rollback.
